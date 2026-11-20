@@ -16,8 +16,11 @@ vendor
 # Build output is produced by the assets stage.
 public/build
 
-# Runtime state and uploads never belong in an image.
+# Runtime state and uploads never belong in an image, but the OpenAPI
+# specification under storage/app is read at runtime by config/scalar.php
+# to render /scalar, so it must survive this filter.
 storage/app/*
+!storage/app/openapi.json
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*

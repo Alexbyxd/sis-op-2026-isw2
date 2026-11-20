@@ -27,34 +27,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 # ---------------------------------------------------------------------------
-# 1. Frontend assets (Vite 8 + Tailwind 4, built with pnpm)
-# ---------------------------------------------------------------------------
-FROM node:22-bookworm-slim AS assets
-
-WORKDIR /app
-
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
-
-RUN corepack enable
-
-COPY package.json pnpm-lock.yaml* .npmrc* ./
-RUN if [ -f pnpm-lock.yaml ]; then \
-        pnpm install --frozen-lockfile; \
-    else \
-        pnpm install --no-frozen-lockfile; \
-    fi
-
-COPY vite.config.js ./
-COPY resources ./resources
-COPY public ./public
-
-RUN pnpm run build
-
-# ---------------------------------------------------------------------------
-# 2. PHP dependencies.
+# 1. PHP dependencies.
 # Composer runs on the real PHP 8.4 base so the platform check declared in
 # composer.json is evaluated against the runtime that will execute the code.
+# This stage runs before the asset build because the stylesheet imports
+# vendor/livewire/flux/dist/flux.css and uses @source globs into vendor/.
 # ---------------------------------------------------------------------------
 FROM phpbase AS vendor
 
@@ -77,6 +54,35 @@ RUN composer dump-autoload \
         --optimize \
         --classmap-authoritative \
         --no-scripts
+
+# ---------------------------------------------------------------------------
+# 2. Frontend assets (Vite 8 + Tailwind 4, built with pnpm).
+# ---------------------------------------------------------------------------
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /app
+
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml* .npmrc* ./
+RUN if [ -f pnpm-lock.yaml ]; then \
+        pnpm install --frozen-lockfile; \
+    else \
+        pnpm install --no-frozen-lockfile; \
+    fi
+
+COPY vite.config.js ./
+COPY resources ./resources
+COPY public ./public
+
+# resources/css/app.css imports vendor/livewire/flux/dist/flux.css and scans
+# vendor/ through @source, so the production vendor tree must be present here.
+COPY --from=vendor /app/vendor ./vendor
+
+RUN pnpm run build
 
 # ---------------------------------------------------------------------------
 # 3. Application runtime (php-fpm, no web server).
