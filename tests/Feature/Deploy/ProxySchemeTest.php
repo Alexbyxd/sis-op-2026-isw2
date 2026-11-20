@@ -11,26 +11,37 @@ use Illuminate\Support\Facades\URL;
  */
 
 test('builds https signed urls when the docker network proxy forwards https', function () {
+    // The host comes from the real Host header, never from X-Forwarded-Host.
     $this->withServerVariables([
         'REMOTE_ADDR' => '172.18.0.5',
-        'HTTP_HOST' => 'storage.example.com',
         'HTTP_X_FORWARDED_PROTO' => 'https',
-        'HTTP_X_FORWARDED_HOST' => 'storage.example.com',
-    ])->get('/up');
+    ])->get('http://storage.example.com/up');
 
     $url = URL::temporarySignedRoute('signed.files.view', now()->addMinutes(5), ['uuid' => 'abc']);
 
     expect($url)->toStartWith('https://storage.example.com/api/signed/files/abc/view');
 });
 
-test('ignores forwarded proto from a peer that is not a trusted proxy', function () {
+test('ignores a spoofed x-forwarded-host from a trusted proxy', function () {
     $this->withServerVariables([
-        'REMOTE_ADDR' => '203.0.113.9',
-        'HTTP_HOST' => 'storage.example.com',
+        'REMOTE_ADDR' => '172.18.0.5',
         'HTTP_X_FORWARDED_PROTO' => 'https',
-    ])->get('/up');
+        'HTTP_X_FORWARDED_HOST' => 'attacker.example.net',
+    ])->get('http://storage.example.com/up');
 
     $url = URL::temporarySignedRoute('signed.files.view', now()->addMinutes(5), ['uuid' => 'abc']);
 
-    expect($url)->toStartWith('http://');
+    expect($url)->toStartWith('https://storage.example.com/')
+        ->not->toContain('attacker.example.net');
+});
+
+test('ignores forwarded proto from a peer that is not a trusted proxy', function () {
+    $this->withServerVariables([
+        'REMOTE_ADDR' => '203.0.113.9',
+        'HTTP_X_FORWARDED_PROTO' => 'https',
+    ])->get('http://storage.example.com/up');
+
+    $url = URL::temporarySignedRoute('signed.files.view', now()->addMinutes(5), ['uuid' => 'abc']);
+
+    expect($url)->toStartWith('http://storage.example.com/');
 });
