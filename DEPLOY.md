@@ -250,6 +250,7 @@ Programalo con cron del host y, si querés, subí el `.sql.gz` al mismo bucket d
 | 502 Bad Gateway | FPM caído o migraciones fallando | `docker compose logs -f app` |
 | 419 / sesión que no persiste | `APP_KEY` distinta entre arranques o cookie no `Secure` | fijá `APP_KEY` y `SESSION_SECURE_COOKIE=true` |
 | 403 en las URLs firmadas | esquema `http` en lugar de `https` | revisá `trustProxies` y `X-Forwarded-Proto` |
+| URLs firmadas con el host o el esquema equivocado | la subred confiada no coincide con la de compose | `trustProxies` en `bootstrap/app.php` debe listar exactamente la subred de `app-net` en `compose.yaml` (`172.28.0.0/16`); si cambiás una, cambiá la otra |
 | 401 con Bearer token | nginx no reenvía `Authorization` | `fastcgi_param HTTP_AUTHORIZATION $http_authorization;` |
 | Uploads de 413 | límite de nginx/PHP | `client_max_body_size`, `upload_max_filesize` y `MAX_FILE_SIZE_KB` |
 | `composer install` falla por versión de PHP | se intentó un hosting con PHP < 8.4 | usá la imagen `php:8.4-fpm` de este repo |

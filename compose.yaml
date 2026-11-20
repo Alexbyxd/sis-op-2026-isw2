@@ -55,10 +55,14 @@ services:
       retries: 10
       start_period: 20s
     logging: *logging
+    networks:
+      - app-net
 
   app:
     <<: *app
     profiles: ["prod"]
+    networks:
+      - app-net
 
   web:
     build:
@@ -81,6 +85,8 @@ services:
       retries: 3
       start_period: 30s
     logging: *logging
+    networks:
+      - app-net
 
   tunnel:
     image: cloudflare/cloudflared:latest
@@ -92,9 +98,22 @@ services:
     depends_on:
       - web
     logging: *logging
+    networks:
+      - app-net
 
 volumes:
   pgdata:
     driver: local
   app-storage:
     driver: local
+
+networks:
+  # A fixed, dedicated subnet is what lets bootstrap/app.php trust exactly one
+  # proxy range instead of every RFC1918 address. Change the subnet here and in
+  # trustProxies together: only nginx's address in this range may assert
+  # X-Forwarded-* headers.
+  app-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
