@@ -180,8 +180,11 @@ docker compose logs -f tunnel
 Para una demo sin dominio, en vez del token usá un túnel rápido y leé la URL en los logs:
 
 ```bash
-docker compose run --rm tunnel tunnel --no-autoupdate --url http://web:80
+docker compose --profile prod run --rm tunnel tunnel --no-autoupdate --url http://web:80
 ```
+
+(`--profile prod` hace falta para que compose también levante `web`, que es a quien el túnel
+apunta; `tunnel` se nombra explícitamente en el comando.)
 
 ## Verificación
 
