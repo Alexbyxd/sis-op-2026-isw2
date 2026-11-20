@@ -1,0 +1,32 @@
+# Oracle Always Free deploy — backend Laravel
+
+Despliegue gratuito y permanente del backend en una VM Oracle Cloud Always Free con Docker Compose,
+guardando los archivos en Cloudflare R2. Uso educativo, no producción.
+
+## Specs
+
+- **S1** — El despliegue debe costar $0 y no depender de un trial que venza: «quiero que investigues en internet todo los que necesitamos pero GRATIS sin gastar nada de dinero» y «no quiero solo 7 dias maximo un mes».
+- **S2** — El destino elegido es Oracle Cloud Always Free con Docker Compose: «Oracle Always Free (VM + Docker Compose)».
+- **S3** — Los archivos subidos se guardan en Cloudflare R2, que el usuario ya tiene: «Tengo ya cloudfare R2, ahora teniendo esto en cuenta».
+- **S4** — El uso es educativo y no producción: «con fines educativos, es decir es para los estudiantes para que prueben no es para usarlo de verdad».
+- **S5** — El proyecto es solo backend; deben funcionar las rutas de `routes/api.php`: login Sanctum, `auth/me`, `auth/logout`, listar/subir/ver/descargar/estado/borrar archivos y las URLs firmadas HMAC de `/signed/files/{uuid}/view` y `/signed/files/{uuid}/download`.
+- **S6** — El runtime debe ser PHP 8.4 porque `composer.json` exige `"php": "^8.4"`, y la base debe ser PostgreSQL como en `compose.yaml` (`postgres:16-alpine`).
+
+## Tasks
+
+| ID | Spec | Route | Commit |
+|----|------|-------|--------|
+| T1 | S3, S5 | inline | feat(deploy): configurable storage disk and trusted proxies |
+| T2 | S1, S2, S6 | inline | build(deploy): add PHP 8.4 and nginx container images |
+| T3 | S2, S6 | inline | build(deploy): add production compose stack |
+| T4 | S1, S2, S3, S4 | inline | docs(deploy): add Oracle Always Free deployment guide |
+| T5 | S5 | inline | (verification, no commit) |
+
+## Log
+
+- **L1** — «te comento que ya quiero desplegar esta aplicacion (con fines educativos, es decir es para los estudiantes para que prueben no es para usarlo de verdad), quiero que investigues en internet todo los que necesitamos pero GRATIS sin gastar nada de dinero que alternativas me das, con la estructura de este proyecto que es solo backend»
+- **L2** — «Tengo ya cloudfare R2, ahora teniendo esto en cuenta, no quiero usar railway porque solo te danun tier free de 7 dias y no quiero solo 7 dias maximo un mes»
+- **L3** — El usuario eligió la opción «Oracle Always Free (VM + Docker Compose)».
+- **E1** — Evidencia de exploración: `composer.json` exige PHP `^8.4`; `compose.yaml` define `postgres:16-alpine`; las migraciones no usan `fullText`, `enum` ni engines MySQL, y `json`/`uuid` son portables a PostgreSQL; `app/` no despacha jobs (`QUEUE_CONNECTION=sync` alcanza); `FileStorageService::store()` tiene el parámetro `$disk = 'local'` y `FileController::store()` lo invoca sin pasarlo, así que hoy todo va a disco local.
+- **E2** — Evidencia de exploración: `bootstrap/app.php` no configura `trustProxies`; `config/storage_service.php` limita las subidas a `MAX_FILE_SIZE_KB` (51200 KB = 50 MB) y define `SISTEMA1_PASSWORD`/`SISTEMA2_PASSWORD` con valores por defecto en el código.
+- **E3** — Límites gratuitos verificados en la investigación: Render free 750 hs/mes con 0.1 CPU y 512 MB, filesystem efímero, Postgres free que vence a los 30 días; Neon free 1 GB permanente con scale-to-zero a los 5 minutos; Cloudflare R2 free 10 GB-mes con egress gratuito; Railway free $1/mes; Koyeb y Fly.io sin free tier real.
