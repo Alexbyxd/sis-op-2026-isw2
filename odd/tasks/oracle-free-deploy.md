@@ -16,10 +16,10 @@ guardando los archivos en Cloudflare R2. Uso educativo, no producción.
 
 | ID | Spec | Route | Commit |
 |----|------|-------|--------|
-| T1 | S3, S5 | inline | feat(deploy): configurable storage disk and trusted proxies |
-| T2 | S1, S2, S6 | inline | build(deploy): add PHP 8.4 and nginx container images |
-| T3 | S2, S6 | inline | build(deploy): add production compose stack |
-| T4 | S1, S2, S3, S4 | inline | docs(deploy): add Oracle Always Free deployment guide |
+| T1 | S3, S5 | inline | 9c4d356 |
+| T2 | S1, S2, S6 | inline | dd80d1b |
+| T3 | S2, S6 | inline | dd80d1b |
+| T4 | S1, S2, S3, S4 | inline | 20e03ef |
 | T5 | S5 | inline | (verification, no commit) |
 
 ## Log
@@ -30,3 +30,5 @@ guardando los archivos en Cloudflare R2. Uso educativo, no producción.
 - **E1** — Evidencia de exploración: `composer.json` exige PHP `^8.4`; `compose.yaml` define `postgres:16-alpine`; las migraciones no usan `fullText`, `enum` ni engines MySQL, y `json`/`uuid` son portables a PostgreSQL; `app/` no despacha jobs (`QUEUE_CONNECTION=sync` alcanza); `FileStorageService::store()` tiene el parámetro `$disk = 'local'` y `FileController::store()` lo invoca sin pasarlo, así que hoy todo va a disco local.
 - **E2** — Evidencia de exploración: `bootstrap/app.php` no configura `trustProxies`; `config/storage_service.php` limita las subidas a `MAX_FILE_SIZE_KB` (51200 KB = 50 MB) y define `SISTEMA1_PASSWORD`/`SISTEMA2_PASSWORD` con valores por defecto en el código.
 - **E3** — Límites gratuitos verificados en la investigación: Render free 750 hs/mes con 0.1 CPU y 512 MB, filesystem efímero, Postgres free que vence a los 30 días; Neon free 1 GB permanente con scale-to-zero a los 5 minutos; Cloudflare R2 free 10 GB-mes con egress gratuito; Railway free $1/mes; Koyeb y Fly.io sin free tier real.
+- **E4** — Verificación local: `php artisan test` → 59 tests, 204 aserciones, todo en verde después de tocar `FileStorageService` y `bootstrap/app.php`; `compose.yaml` parsea como YAML válido y el merge de anclas resuelve `build`, `env_file`, `volumes`, `environment` y `profiles` en el servicio `app`; `app` no publica puertos y `web`/`postgres` quedan en `127.0.0.1`; `sh -n` valida el entrypoint; llaves balanceadas en la configuración de nginx. No se pudo construir la imagen ni ejecutar `nginx -t` localmente (sin daemon Docker y sin resolver el upstream `app`), así que el arranque real queda como verificación pendiente en la VM.
+- **E5** — Corte de revisión: la rama `feature/oracle-free-deploy` acumula 714 líneas autoradas en 3 commits, por encima del slice de ~400. El corte cae entre el commit de imágenes/infra (`dd80d1b`) y el de documentación (`20e03ef`); al publicar, ese es el punto natural para separar en dos PRs.
