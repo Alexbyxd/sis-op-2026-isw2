@@ -1,4 +1,6 @@
-name: laravel-bucket
+# No top-level `name:`: Compose derives the project name from the directory, so
+# the named-volume namespace stays exactly what a plain `docker compose up`
+# produced before. Set COMPOSE_PROJECT_NAME to override it deliberately.
 
 # ---------------------------------------------------------------------------
 # Development:  docker compose up -d postgres
@@ -72,6 +74,12 @@ services:
     image: laravel-bucket-web:latest
     profiles: ["prod"]
     restart: unless-stopped
+    volumes:
+      # The public tree is baked into the image. Only the target of
+      # public/storage is shared, read-only: mounting a volume over
+      # /var/www/html/public would shadow the image's assets and Docker never
+      # refreshes it on rebuild, so redeploys would serve a stale tree.
+      - app-storage:/var/www/html/storage:ro
     ports:
       # Loopback only. The public entrypoint is the Cloudflare tunnel, which
       # reaches this container as http://web:80 over the compose network.

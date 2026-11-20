@@ -111,6 +111,7 @@ RUN chmod +x /usr/local/bin/entrypoint \
         bootstrap/cache \
     && php artisan package:discover --ansi \
     && php artisan vendor:publish --tag=laravel-assets --force --ansi \
+    && php artisan storage:link --no-interaction --force \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache
 
@@ -128,6 +129,11 @@ CMD ["php-fpm"]
 FROM nginx:1.27-alpine AS nginx
 
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY --from=assets /app/public /var/www/html/public
+# Serve the runtime stage's public tree, not the assets-only one: runtime is
+# where `vendor:publish --tag=laravel-assets` lands the package assets and where
+# `storage:link` creates public/storage. The path is /var/www/html because that
+# is where the runtime stage copies the application; /app only exists in the
+# assets stage, and referencing it here would fail the build.
+COPY --from=runtime /var/www/html/public /var/www/html/public
 
 EXPOSE 80
