@@ -16,8 +16,13 @@ class FileStorageService
      *
      * @param  array<string, mixed>|null  $metadata
      */
-    public function store(User $user, UploadedFile $file, ?array $metadata = null, string $disk = 'local'): StoredFile
+    public function store(User $user, UploadedFile $file, ?array $metadata = null, ?string $disk = null): StoredFile
     {
+        // Resolve the target disk from the environment so deployments can use
+        // object storage (S3/R2) without touching this service. Falls back to
+        // the library default of "local", keeping the previous behaviour.
+        $disk ??= (string) (config('filesystems.default') ?: 'local');
+
         $uuid = (string) Str::uuid();
         $extension = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
         $originalName = $file->getClientOriginalName();

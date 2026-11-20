@@ -13,7 +13,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Requests reach PHP through the nginx container and, in production, through
+        // a Cloudflare tunnel. Both terminate TLS upstream, so without trusted proxies
+        // Laravel would see "http", breaking the HMAC signed URLs and secure cookies.
+        $middleware->trustProxies(
+            at: ['172.16.0.0/12', '10.0.0.0/8', '192.168.0.0/16'],
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
